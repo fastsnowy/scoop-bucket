@@ -1,0 +1,54 @@
+name: update
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Update manifest to the latest marin release
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./update.sh
+
+      - name: Install manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-Expression "& {$(Invoke-RestMethod https://get.scoop.sh)} -RunAsAdmin"
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop install .\bucket\marin.json
+          if ($LASTEXITCODE -ne 0) { throw "scoop install failed" }
+          $exe = Join-Path (scoop prefix marin) "marin.exe"
+          if (-not (Test-Path $exe)) { throw "$exe is missing" }
+          if (-not (Test-Path "$env:USERPROFILE\scoop\shims\marin.exe")) { throw "marin shim is missing" }
+          scoop uninstall marin
+
+      - name: Commit
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --quiet && exit 0
+          version=$(jq -r .version bucket/marin.json)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "marin ${version}"
+          git push

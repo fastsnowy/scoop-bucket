@@ -1,0 +1,20 @@
+{
+    "version": "0.1.0",
+    "description": "Desktop DTV player for Mirakurun",
+    "homepage": "https://github.com/fastsnowy/marin",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/fastsnowy/marin/releases/download/v0.1.0/marin-v0.1.0-windows-x86_64.zip",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "extract_dir": "marin"
+        }
+    },
+    "bin": "marin.exe",
+    "shortcuts": [
+        [
+            "marin.exe",
+            "Marin"
+        ]
+    ]
+}
